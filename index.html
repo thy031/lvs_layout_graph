@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LVS layout graph</title>
+<style>
+:root{--bg:#F7FAFF;--card:#fff;--ink:#0A2A66;--soft:#5B6F9C;--line:#CFE0FF;--blue:#1F5FE0;--pink:#EC5C9A;--green:#16A34A;--amber:#FFC400;--purple:#7C5CFF;--navy:#0A2A66;--red:#E5484D}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(180deg,#EAF1FF 0%,#F7FAFF 320px,#FFF9EC 100%);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+h1,h2,h3{font-family:Fredoka,"Poppins","Segoe UI",system-ui,sans-serif;margin:0}
+.mono,code,pre,textarea{font-family:"JetBrains Mono",ui-monospace,Consolas,Menlo,monospace}
+header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.78);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1180px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:800;background:var(--navy);color:#fff;border-radius:12px;padding:6px 12px}
+nav{display:flex;gap:14px;flex:1;flex-wrap:wrap}nav a{color:var(--soft);text-decoration:none;font-weight:700;font-size:14px}nav a:hover{color:var(--blue)}
+.seg{display:flex;border:2px solid var(--line);border-radius:999px;overflow:hidden}.seg button{border:0;background:#fff;padding:6px 14px;font-weight:800;cursor:pointer;color:var(--soft)}.seg button[aria-selected=true]{background:var(--navy);color:#fff}
+main{max-width:1180px;margin:auto;padding:24px 20px 80px}
+section{margin:34px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 8px 24px rgba(10,42,102,.06)}
+.eyebrow{display:inline-block;background:#E4ECFF;color:var(--blue);font-weight:800;font-size:12px;letter-spacing:.08em;padding:5px 12px;border-radius:999px;text-transform:uppercase}
+.hero h1{font-size:clamp(34px,6vw,60px);line-height:1.05;margin:14px 0;background:linear-gradient(90deg,var(--blue),var(--purple),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--soft);font-size:18px;max-width:760px}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.chip{font-family:ui-monospace,Consolas,monospace;font-weight:700;font-size:13px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 12px}
+h2{font-size:28px;margin-bottom:6px}.sub{color:var(--soft);margin:0 0 16px}
+.player-wrapper{position:relative;background:#000;border-radius:18px;overflow:hidden}
+.player-wrapper video{display:block;width:100%;max-height:70vh;background:#000}
+.player-wrapper:fullscreen,.player-wrapper:-webkit-full-screen{width:100vw;height:100vh;border-radius:0;display:flex;flex-direction:column;justify-content:center}
+.player-wrapper:fullscreen video{max-height:none;flex:1;min-height:0}
+.pctl{position:absolute;top:10px;right:10px;display:flex;gap:8px;z-index:6}.pctl .btn{padding:5px 12px;font-size:13px;background:rgba(10,42,102,.85);color:#fff;border-color:rgba(255,255,255,.4)}.pctl .btn.capon{background:var(--amber);color:var(--navy)}
+.capbar{background:rgba(10,42,102,.92);color:#fff;padding:10px 16px;min-height:64px;text-align:center}.capbar .l1{font-weight:700}.capbar .l2{color:#FFE28A;font-size:15px}
+.modal{position:absolute;inset:0;background:rgba(247,250,255,.97);overflow:auto;padding:16px;display:none;z-index:8;color:var(--ink)}
+.modal h3{font-size:22px}.msg{min-height:44px;padding:10px 14px;border-radius:12px;background:#EAF1FF;border-left:5px solid var(--blue);margin:10px 0;font-weight:600}.msg.ok{background:#DDF8EA;border-color:var(--green)}.msg.bad{background:#FFE3E5;border-color:var(--red)}
+.stage{background:#EAF1FF;border:2px solid var(--line);border-radius:18px}.stage svg{display:block;width:100%;height:auto;touch-action:none}
+.btn{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;color:var(--ink)}.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}.btn.on{background:var(--amber);border-color:var(--navy)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.pills{display:flex;gap:10px;flex-wrap:wrap}.pill{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer}.pill.done{border-color:var(--green);background:#DDF8EA}.pill.next{border-color:var(--amber);background:#FFF6D6}.pill.locked{opacity:.5;cursor:not-allowed}
+details{margin-top:12px}summary{cursor:pointer;font-weight:800;color:var(--blue)}.tr{max-height:220px;overflow:auto;margin-top:8px}.tr div{padding:4px 8px;border-radius:8px;cursor:pointer}.tr div:hover{background:#EAF1FF}.tr small{color:var(--soft);font-family:ui-monospace,monospace}
+.note{display:none;margin-top:10px;background:#FFF6D6;border:2px solid var(--amber);border-radius:12px;padding:10px 14px;font-weight:600}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:900px){.grid4{grid-template-columns:repeat(2,1fr)}.grid3{grid-template-columns:1fr}}@media(max-width:520px){.grid4{grid-template-columns:1fr}}
+.pc svg{width:100%;height:130px;background:#F2F7FF;border-radius:12px;margin-bottom:10px}.pc h3{font-size:18px}.pc p{color:var(--soft);font-size:14px;margin:4px 0 0}
+textarea{width:100%;min-height:130px;border:2px solid var(--line);border-radius:12px;padding:12px;font-size:14px;background:#0A2A66;color:#fff}.console{background:#08193D;color:#7CF0B0;border-radius:12px;padding:12px;min-height:110px;white-space:pre-wrap;font-size:14px}
+.qopt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font-weight:600;color:var(--ink)}.qopt.ok{background:#DDF8EA;border-color:var(--green)}.qopt.bad{background:#FFE3E5;border-color:var(--red)}
+.qchip{min-width:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:800;cursor:pointer}.qchip.cur{border-color:var(--navy)}.qchip.right{background:#DDF8EA}.qchip.wrong{background:#FFE3E5}
+.rc h3{font-size:17px;margin-bottom:4px}.rc p{margin:0;color:var(--soft);font-size:14px}
+footer{display:flex;gap:10px;justify-content:center;margin-top:30px}
+
+/* ---- responsive layout (desktop + mobile) ---- */
+section{scroll-margin-top:96px}
+header .hwrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand nav seg";gap:14px;align-items:center}
+.brand{grid-area:brand;white-space:nowrap}.seg{grid-area:seg}
+nav{grid-area:nav;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;justify-content:center}nav::-webkit-scrollbar{display:none}
+nav a{white-space:nowrap;padding:6px 12px;border-radius:999px}nav a:hover,nav a:focus-visible{background:#E4ECFF}
+.seg button{min-height:36px}.btn,.pill,.qchip{min-height:40px}
+@media(max-width:900px){main{padding:16px 14px 64px}.hero p{font-size:16px}h2{font-size:24px}section{margin:26px 0}}
+@media(max-width:700px){
+ header .hwrap{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand seg" "nav nav";gap:8px 10px;padding:8px 12px}
+ nav{justify-content:flex-start;margin:0 -12px;padding:0 12px 2px;gap:6px;scroll-snap-type:x proximity}nav a{background:#EEF3FF;font-size:13px;scroll-snap-align:start}
+ .card{padding:14px;border-radius:18px}.hero h1{font-size:34px}.chip{font-size:12px;padding:5px 9px}
+ .player-wrapper video{max-height:56vh}.capbar{min-height:56px;padding:8px 10px}.capbar .l1{font-size:14px}.capbar .l2{font-size:13px}
+ .pctl{top:6px;right:6px;gap:6px}.pctl .btn{min-height:32px;padding:3px 10px;font-size:12px}
+ .modal{position:fixed;inset:0;z-index:60;padding:14px 12px calc(14px + env(safe-area-inset-bottom))}.modal h3{font-size:19px}
+ .pills{gap:6px}.pill{padding:6px 10px;font-size:13px}.row{gap:8px}
+ textarea{font-size:13px}.console{font-size:13px}.tr{max-height:180px}
+}
+.rot{display:none;font-size:12px;color:var(--soft);font-weight:700;margin-bottom:4px}
+@media(max-width:700px) and (orientation:portrait){.rot{display:block}}
+@media(max-width:700px){.modal{background:#F7FAFF}}
+@media(max-width:380px){.brand{font-size:14px;padding:5px 9px}.seg button{padding:6px 10px}}
+@media(hover:none){.btn:hover,.pill:hover{transform:none}}
+.stage{overflow:auto;max-height:72vh;-webkit-overflow-scrolling:touch}.stage svg{width:calc(100% * var(--z,1));max-width:none}
+.stage.pan svg{pointer-events:none}.stage.pan{cursor:grab;touch-action:pan-x pan-y}
+.zbar{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}.zbar .btn{min-height:36px;padding:4px 14px;font-size:15px}.zbar .zv{font-weight:800;color:var(--soft);min-width:48px;text-align:center}.zbar .btn.on{background:var(--amber);border-color:var(--navy)}
+</style></head><body>
+<header><div class="hwrap"><span class="brand">★ EDA Lab</span>
+<nav><a href="#video" data-i18n="nav_video"></a><a href="#primer" data-i18n="nav_primer"></a><a href="#practice" data-i18n="nav_practice"></a><a href="#sim" data-i18n="nav_sim"></a><a href="#quiz" data-i18n="nav_quiz"></a></nav>
+<div class="seg" role="tablist"><button role="tab" data-lang="en" aria-selected="true">EN</button><button role="tab" data-lang="zh" aria-selected="false">中文</button></div></div></header>
+<main>
+<section class="hero card"><span class="eyebrow" id="eyebrow"></span><h1 id="h1"></h1><p id="hsub"></p><div class="chips" id="chips"></div></section>
+
+<section id="video"><h2 data-i18n="h_video"></h2><p class="sub" data-i18n="s_video"></p>
+<div class="card"><div class="player-wrapper" id="pw">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="swErrHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(220,38,38,0.20)"/><line x1="0" y1="0" x2="0" y2="8" stroke="#DC2626" stroke-width="2.4"/></pattern></defs></svg>
+<div class="pctl"><button class="btn" id="ccBtn" aria-label="Toggle captions"></button><button class="btn" id="fsBtn" aria-label="Fullscreen">⛶</button></div>
+<video id="vid" controls playsinline preload="metadata" src="lesson/final.mp4"></video>
+<div class="capbar" id="capbar"><div class="l1"></div><div class="l2"></div></div>
+<div class="modal" id="modal"><div class="rot" data-i18n="rotate"></div><h3 id="mt"></h3><p id="mi" style="margin:4px 0 10px;color:var(--soft)"></p><div class="stage" id="mstage"></div><div class="msg" id="mmsg"></div>
+<div class="row"><button class="btn" id="mhint" data-i18n="hint"></button><button class="btn pri" id="mcont" style="display:none"></button></div><div class="msg" id="mhintbox" style="display:none"></div></div></div>
+<div class="row"><b data-i18n="cc"></b><span id="ccA"></span></div>
+<div class="pills" id="pills"></div>
+<div class="note" id="video-missing-note"></div>
+<details><summary data-i18n="transcript"></summary><div class="tr" id="tr"></div></details>
+<p class="sub" style="margin-top:12px"><span data-i18n="serve"></span> <code>python3 serve.py</code></p></div></section>
+
+<section id="primer"><h2 data-i18n="h_primer"></h2><p class="sub" data-i18n="s_primer"></p><div class="grid4" id="primerGrid"></div></section>
+
+<section id="practice"><h2 data-i18n="h_practice"></h2><p class="sub" data-i18n="s_practice"></p>
+<div class="card"><div class="row" id="ptabs"></div><h3 id="pt"></h3><p id="pi" style="color:var(--soft);margin:4px 0 10px"></p><div class="stage" id="pstage"></div><div class="msg" id="pmsg"></div>
+<div class="row"><button class="btn" id="phint" data-i18n="hint"></button><button class="btn" id="preset" data-i18n="reset"></button></div><div class="msg" id="phintbox" style="display:none"></div></div></section>
+
+<section id="sim"><h2 data-i18n="h_sim"></h2><p class="sub" data-i18n="s_sim"></p>
+<div class="card"><div class="row"><b data-i18n="state"></b><span id="simStates"></span></div>
+<div class="row"><button class="btn on" id="tabCode">layout_graph.py</button><button class="btn" id="tabOut">Output</button></div>
+<textarea id="code" spellcheck="false"></textarea><div class="console" id="out" style="display:none"></div>
+<div class="row"><button class="btn pri" id="run" data-i18n="run"></button><span id="simMetrics" class="mono" style="color:var(--soft)"></span></div></div></section>
+
+<section id="quiz"><h2 data-i18n="h_quiz"></h2><p class="sub" data-i18n="s_quiz"></p>
+<div class="card"><div class="row" id="qchips"></div><div class="row"><b id="qscore"></b><button class="btn" id="qshuf" data-i18n="shuffle"></button></div><h3 id="qq" style="margin:10px 0"></h3><div id="qo"></div><div class="msg" id="qe" style="display:none"></div>
+<div class="row"><button class="btn" id="qprev">←</button><button class="btn" id="qnext">→</button></div></div></section>
+
+<section><h2 data-i18n="h_ref"></h2><div class="grid3" id="refGrid" style="margin-top:12px"></div>
+<footer><button class="btn" onclick="scrollTo({top:0})" data-i18n="top"></button><a class="btn pri" href="#quiz" style="text-decoration:none" data-i18n="nav_quiz"></a></footer></section>
+</main>
+<script>/*MODEL*/
+/* LVS layout graph model (single source of truth). Inverter-like cell: X0 nmos, X1 pmos, 4 layout nets. */
+const NETS=['net_vss','net_a','net_y','net_vdd'];
+const DEV=[{n:'X0',type:'nmos',pins:['S','G','D'],to:{S:'net_vss',G:'net_a',D:'net_y'}},{n:'X1',type:'pmos',pins:['G','D','S'],to:{G:'net_a',D:'net_y',S:'net_vdd'}}];
+const EDGES=[];DEV.forEach((d,di)=>d.pins.forEach(p=>EDGES.push({dev:di,pin:p,net:NETS.indexOf(d.to[p])})));
+const GOLD={devices:2,nets:4,edges:6};
+const SCHEM_NAMES=['A','Y','VDD','VSS'];           /* schematic names: NOT valid layout nets */
+const PINC={G:'#1F5FE0',D:'#EC5C9A',S:'#2DBE7F'};
+
+</script>
+<script>/*LABS*/
+/* Labs for LVS layout graph. Canvas 1000x560. model.js: NETS, DEV, EDGES, GOLD, SCHEM_NAMES, PINC */
+const NX=[140,400,660,920],NY=120,DX=[270,730],DYC=400;
+const pinXY=(di,p)=>[DX[di]+(DEV[di].pins.indexOf(p)-1)*85,DYC-45];
+function btn(kit,x,y,w,label,fill,onclick){const g=kit.h('g');g.style.cursor='pointer';kit.h('rect',{x,y,width:w,height:40,rx:20,fill,stroke:'#0A2A66','stroke-width':2},g);const t=kit.h('text',{x:x+w/2,y:y+26,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'#0A2A66'},g);t.textContent=label;g.addEventListener('click',onclick);return g}
+function netNode(kit,i,label,o={}){const g=kit.h('g');g.setAttribute('transform',`translate(${NX[i]-90} ${NY-28})`);const r=kit.h('rect',{x:0,y:0,width:180,height:56,rx:28,fill:o.bad?'#FFE3E5':'#FFF6D6',stroke:o.bad?'#E5484D':'#FFC400','stroke-width':4},g);const t=kit.h('text',{x:90,y:35,'text-anchor':'middle','font-size':20,'font-weight':700,'font-family':'monospace',fill:'#0A2A66'},g);t.textContent=label;return g}
+function devNode(kit,di){const d=DEV[di];kit.h('rect',{x:DX[di]-140,y:DYC-45,width:280,height:100,rx:14,fill:'#D6E4FF',stroke:'#1F5FE0','stroke-width':4});
+ kit.text(DX[di],DYC+10,d.n,{size:30,w:700,a:'middle',fill:'#0A2A66'});kit.text(DX[di],DYC+40,d.type,{size:17,a:'middle',fill:'#5B6F9C'})}
+function pinDot(kit,di,p,parent){const g=kit.h('g',{},parent);kit.h('circle',{cx:0,cy:0,r:20,fill:PINC[p],stroke:'#fff','stroke-width':3},g);const t=kit.h('text',{x:0,y:7,'text-anchor':'middle','font-size':20,'font-weight':700,fill:'#fff','font-family':'monospace'},g);t.textContent=p;return g}
+function edgeLine(kit,di,p,ni){const a=pinXY(di,p);return kit.h('line',{x1:a[0],y1:a[1],x2:NX[ni],y2:NY+28,stroke:PINC[p],'stroke-width':6,'stroke-linecap':'round',opacity:.9})}
+
+/* ---- Lab 1: pick the layout nets ---- */
+const LAB1={at:36.4,title:'Pick the nets',intro:'Click the four layout nets. Devices (X0, X1) and schematic names (A, Y, VDD, VSS) are not layout nets. Then press Check.',
+ hint:'Layout nets start with net_ : net_vss, net_a, net_y, net_vdd.',
+ build(kit){const toks=['X0','net_a','VDD','net_y','X1','A','net_vss','Y','net_vdd','VSS'],sel=new Set();
+  toks.forEach((t,i)=>{const x=40+190*(i%5),y=110+(i<5?0:120),g=kit.h('g');g.style.cursor='pointer';const r=kit.h('rect',{x,y,width:170,height:80,rx:16,fill:'#fff',stroke:'#CFE0FF','stroke-width':4},g);
+   const tx=kit.h('text',{x:x+85,y:y+49,'text-anchor':'middle','font-size':24,'font-weight':700,'font-family':'monospace',fill:'#0A2A66'},g);tx.textContent=t;
+   g.addEventListener('click',()=>{if(sel.has(t)){sel.delete(t);r.setAttribute('stroke','#CFE0FF');r.setAttribute('fill','#fff')}else{sel.add(t);r.setAttribute('stroke','#FFC400');r.setAttribute('fill','#FFF6D6')}})});
+  kit.text(40,70,'Which tokens are layout nets?',{size:22,w:700});
+  btn(kit,40,370,140,'Check','#DDF8EA',()=>{const bad=[...sel].filter(t=>!NETS.includes(t)),miss=NETS.filter(n=>!sel.has(n));
+   if(!bad.length&&!miss.length){kit.say('Correct: four layout nets. They match the golden net count of 4.','ok');kit.done();return}
+   const b=bad[0];kit.say(b?(SCHEM_NAMES.includes(b)?b+' is a schematic name, not a layout net.':b+' is a device, not a net.'):'Not yet: '+miss.length+' layout net(s) still missing.','bad')})}};
+
+/* ---- Lab 2: connect every pin to its net ---- */
+const LAB2={at:56.4,title:'Connect the pins',intro:'Drag each pin (G, D, S) onto the layout net it sits on. Table: X0 nmos S=net_vss G=net_a D=net_y. X1 pmos G=net_a D=net_y S=net_vdd.',
+ hint:'Gates of both devices share net_a, drains share net_y. Only the sources differ: net_vss for X0, net_vdd for X1.',
+ build(kit){NETS.forEach((n,i)=>netNode(kit,i,n));DEV.forEach((d,di)=>devNode(kit,di));let n=0;const cnt=kit.text(40,520,'edges: 0 / 6',{size:22,w:700,fill:'#0A2A66'});
+  DEV.forEach((d,di)=>d.pins.forEach(p=>{const h=kit.h('g'),dot=pinDot(kit,di,p,h);const a=pinXY(di,p);
+   kit.drag(h,{x:a[0],y:a[1],onDrop(x,y){let ni=-1;NETS.forEach((nn,i)=>{if(Math.abs(x-NX[i])<95&&Math.abs(y-NY)<50)ni=i});
+    if(ni<0){kit.say('Drop the pin on a net node at the top.','bad');return false}
+    if(NETS[ni]!==d.to[p]){kit.say(d.n+'.'+p+' does not sit on '+NETS[ni]+'. Check the table.','bad');return false}
+    edgeLine(kit,di,p,ni);kit.lock(h,true);n++;cnt.textContent='edges: '+n+' / 6';kit.say(d.n+'.'+p+' \u2192 '+NETS[ni]+' ('+n+' of 6)','ok');if(n===6){kit.say('All six pin edges built: edge_count = 6 matches the golden.','ok');kit.done()}return{snap:[a[0],a[1]]}}})}))}};
+
+/* ---- Lab 3: which graphs match the golden? ---- */
+const TH=[{dev:2,e:[[0,0],[0,1],[0,2],[1,1],[1,2],[1,3]],ok:1,why:''},
+ {dev:2,e:[[0,0],[0,1],[0,2],[1,1],[1,2]],why:'only 5 edges: one pin edge is missing.'},
+ {dev:3,e:[[0,0],[0,1],[0,2],[1,1],[1,2],[1,3],[2,1],[2,2],[2,0]],why:'3 devices and 9 edges: an extra device.'},
+ {dev:2,e:[[0,3],[0,1],[0,2],[1,1],[1,2],[1,0]],ok:1,mirror:1,why:''}];
+const LAB3={at:65.4,title:'Check the golden',intro:'GOLDEN: device_count = 2 and edge_count = 6. Select every graph that matches (there are two), then press Check.',
+ hint:'Count the device boxes and the lines. The mirrored drawing still has 2 devices and 6 edges.',
+ build(kit){const sel=new Set();
+  TH.forEach((t,i)=>{const x=30+240*i,y=70;const g=kit.h('g');g.style.cursor='pointer';const frame=kit.h('rect',{x,y,width:220,height:300,rx:16,fill:'#fff',stroke:'#CFE0FF','stroke-width':4},g);
+   const nx=j=>x+30+j*53,dxs=t.dev===3?[x+55,x+110,x+165]:[x+70,x+150];
+   t.e.forEach(([d,n])=>{kit.h('line',{x1:dxs[d]+(n%2?6:-6),y1:y+210,x2:nx(n),y2:y+70,stroke:'#7FA6F5','stroke-width':3},g)});
+   [0,1,2,3].forEach(j=>kit.h('circle',{cx:nx(j),cy:y+70,r:13,fill:'#FFF6D6',stroke:'#FFC400','stroke-width':3},g));
+   dxs.forEach(cx=>kit.h('rect',{x:cx-24,y:y+210,width:48,height:34,rx:8,fill:'#D6E4FF',stroke:'#1F5FE0','stroke-width':3},g));
+   const tt=kit.h('text',{x:x+110,y:y+284,'text-anchor':'middle','font-size':18,'font-weight':700,fill:'#0A2A66'},g);tt.textContent='Graph '+(i+1);
+   g.addEventListener('click',()=>{if(sel.has(i)){sel.delete(i);frame.setAttribute('stroke','#CFE0FF')}else{sel.add(i);frame.setAttribute('stroke','#FFC400')}})});
+  kit.text(30,50,'nodes: devices (boxes) and nets (circles). Lines are pin edges.',{size:16,fill:'#5B6F9C'});
+  btn(kit,30,420,140,'Check','#DDF8EA',()=>{const wrong=[...sel].find(i=>!TH[i].ok),miss=TH.findIndex((t,i)=>t.ok&&!sel.has(i));
+   if(wrong!==undefined){kit.say('Graph '+(wrong+1)+': '+TH[wrong].why,'bad');return}
+   if(miss>=0){kit.say('Not complete: another graph also has 2 devices and 6 edges.','bad');return}
+   kit.say('Graphs 1 and 4 match: 2 devices, 6 edges. Layout differences do not matter, counts and connections do.','ok');kit.done()})}};
+
+/* ---- Lab 4: spot the two errors ---- */
+const LAB4={at:86.5,title:'Spot the errors',intro:'This layout graph has two mistakes. Click each one: a wrong net name, and a pin with no edge.',
+ hint:'One net uses a schematic name. One pin on X1 has no line to a net.',
+ build(kit){const names=['net_vss','net_a','Y','net_vdd'];let f1=0,f2=0;
+  EDGES.forEach((e,i)=>{if(i!==5)edgeLine(kit,e.dev,e.pin,e.net)});
+  names.forEach((n,i)=>{const g=netNode(kit,i,n,{bad:0});g.style.cursor='pointer';g.addEventListener('click',()=>{if(i===2){if(!f1){f1=1;g.firstChild.setAttribute('fill','#FFE3E5');g.firstChild.setAttribute('stroke','#E5484D');kit.say('Found: Y is the schematic name. The layout net is net_y.','ok')}if(f1&&f2)kit.done()}else kit.say(n+' is a valid layout net.','bad')})});
+  DEV.forEach((d,di)=>devNode(kit,di));
+  DEV.forEach((d,di)=>d.pins.forEach(p=>{const a=pinXY(di,p),h=kit.h('g');h.setAttribute('transform',`translate(${a[0]} ${a[1]})`);pinDot(kit,di,p,h);h.style.cursor='pointer';
+   h.addEventListener('click',()=>{if(di===1&&p==='S'){if(!f2){f2=1;kit.h('circle',{cx:0,cy:0,r:30,fill:'none',stroke:'#E5484D','stroke-width':4,'stroke-dasharray':'6 5'},h);kit.say('Found: X1.S has no edge to net_vdd, so edge_count is 5, not 6.','ok')}if(f1&&f2){kit.say('Both found: wrong net name and a missing pin edge.','ok');kit.done()}}else kit.say(d.n+'.'+p+' has its edge.','bad')})}));
+  kit.text(40,520,'edges drawn: 5',{size:20,w:700,fill:'#E5484D'})}};
+const LABS=[LAB1,LAB2,LAB3,LAB4];
+
+</script>
+<script>
+(function(){'use strict';
+const D={"eyebrow": {"en": "LVS · layout graph", "zh": "LVS · 版图图结构"}, "title": {"en": "Layout graph", "zh": "版图图结构"}, "sub": {"en": "A layout graph mirrors the schematic: devices joined to nets by pin edges. Watch the short video, pass each lab, then practise.", "zh": "版图图镜像原理图：器件通过引脚边连接到线网。看短视频，通过每个实验，然后练习。"}, "chips": ["device_count == 2", "edge_count == 6", "pin -> net"], "primer": [{"t": {"en": "Devices", "zh": "器件"}, "d": {"en": "X0 is an nmos, X1 is a pmos: two layout devices.", "zh": "X0 是 nmos，X1 是 pmos：两个版图器件。"}, "svg": "<rect x=\"30\" y=\"50\" width=\"70\" height=\"34\" rx=\"8\" fill=\"#D6E4FF\" stroke=\"#1F5FE0\" stroke-width=\"3\"/><text x=\"65\" y=\"72\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">X0</text><rect x=\"120\" y=\"50\" width=\"70\" height=\"34\" rx=\"8\" fill=\"#D6E4FF\" stroke=\"#1F5FE0\" stroke-width=\"3\"/><text x=\"155\" y=\"72\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">X1</text>"}, {"t": {"en": "Nets", "zh": "线网"}, "d": {"en": "Four layout nets: net_vss, net_a, net_y, net_vdd.", "zh": "四个版图线网：net_vss、net_a、net_y、net_vdd。"}, "svg": "<rect x=\"20\" y=\"14\" width=\"46\" height=\"20\" rx=\"10\" fill=\"#FFF6D6\" stroke=\"#FFC400\" stroke-width=\"2.5\"/><text x=\"43\" y=\"28\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">vss</text><rect x=\"70\" y=\"14\" width=\"46\" height=\"20\" rx=\"10\" fill=\"#FFF6D6\" stroke=\"#FFC400\" stroke-width=\"2.5\"/><text x=\"93\" y=\"28\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">a</text><rect x=\"120\" y=\"14\" width=\"46\" height=\"20\" rx=\"10\" fill=\"#FFF6D6\" stroke=\"#FFC400\" stroke-width=\"2.5\"/><text x=\"143\" y=\"28\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">y</text><rect x=\"170\" y=\"14\" width=\"46\" height=\"20\" rx=\"10\" fill=\"#FFF6D6\" stroke=\"#FFC400\" stroke-width=\"2.5\"/><text x=\"193\" y=\"28\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">vdd</text><text x=\"110\" y=\"90\" text-anchor=\"middle\" font-size=\"13\" fill=\"#5B6F9C\" font-weight=\"700\">4 nets</text>"}, {"t": {"en": "Pins", "zh": "引脚"}, "d": {"en": "G, D and S pins: three per device, each on one net.", "zh": "G、D、S 引脚：每个器件三个，各落在一个线网上。"}, "svg": "<rect x=\"20\" y=\"60\" width=\"70\" height=\"34\" rx=\"8\" fill=\"#D6E4FF\" stroke=\"#1F5FE0\" stroke-width=\"3\"/><text x=\"55\" y=\"82\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">X0</text><circle cx=\"35\" cy=\"60\" r=\"7\" fill=\"#2DBE7F\"/><circle cx=\"60\" cy=\"60\" r=\"7\" fill=\"#1F5FE0\"/><circle cx=\"85\" cy=\"60\" r=\"7\" fill=\"#EC5C9A\"/><rect x=\"120\" y=\"60\" width=\"70\" height=\"34\" rx=\"8\" fill=\"#D6E4FF\" stroke=\"#1F5FE0\" stroke-width=\"3\"/><text x=\"155\" y=\"82\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">X1</text><circle cx=\"135\" cy=\"60\" r=\"7\" fill=\"#2DBE7F\"/><circle cx=\"160\" cy=\"60\" r=\"7\" fill=\"#1F5FE0\"/><circle cx=\"185\" cy=\"60\" r=\"7\" fill=\"#EC5C9A\"/>"}, {"t": {"en": "Edges", "zh": "边"}, "d": {"en": "Every pin connects to its net: 3 x 2 = 6 edges.", "zh": "每个引脚连到它的线网：3 × 2 = 6 条边。"}, "svg": "<rect x=\"20\" y=\"14\" width=\"46\" height=\"20\" rx=\"10\" fill=\"#FFF6D6\" stroke=\"#FFC400\" stroke-width=\"2.5\"/><text x=\"43\" y=\"28\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">vss</text><rect x=\"70\" y=\"14\" width=\"46\" height=\"20\" rx=\"10\" fill=\"#FFF6D6\" stroke=\"#FFC400\" stroke-width=\"2.5\"/><text x=\"93\" y=\"28\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">a</text><rect x=\"120\" y=\"14\" width=\"46\" height=\"20\" rx=\"10\" fill=\"#FFF6D6\" stroke=\"#FFC400\" stroke-width=\"2.5\"/><text x=\"143\" y=\"28\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">y</text><rect x=\"170\" y=\"14\" width=\"46\" height=\"20\" rx=\"10\" fill=\"#FFF6D6\" stroke=\"#FFC400\" stroke-width=\"2.5\"/><text x=\"193\" y=\"28\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">vdd</text><line x1=\"40\" y1=\"82\" x2=\"43\" y2=\"34\" stroke=\"#2DBE7F\" stroke-width=\"3\"/><line x1=\"65\" y1=\"82\" x2=\"93\" y2=\"34\" stroke=\"#1F5FE0\" stroke-width=\"3\"/><line x1=\"90\" y1=\"82\" x2=\"143\" y2=\"34\" stroke=\"#EC5C9A\" stroke-width=\"3\"/><line x1=\"150\" y1=\"82\" x2=\"93\" y2=\"34\" stroke=\"#1F5FE0\" stroke-width=\"3\"/><line x1=\"175\" y1=\"82\" x2=\"143\" y2=\"34\" stroke=\"#EC5C9A\" stroke-width=\"3\"/><line x1=\"200\" y1=\"82\" x2=\"193\" y2=\"34\" stroke=\"#2DBE7F\" stroke-width=\"3\"/><rect x=\"20\" y=\"82\" width=\"70\" height=\"34\" rx=\"8\" fill=\"#D6E4FF\" stroke=\"#1F5FE0\" stroke-width=\"3\"/><text x=\"55\" y=\"104\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">X0</text><rect x=\"150\" y=\"82\" width=\"70\" height=\"34\" rx=\"8\" fill=\"#D6E4FF\" stroke=\"#1F5FE0\" stroke-width=\"3\"/><text x=\"185\" y=\"104\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#0A2A66\" font-family=\"monospace\">X1</text>"}], "quiz": [{"q": {"en": "How many devices are in the golden layout graph?", "zh": "标准版图图中有多少个器件？"}, "o": {"en": ["2", "3", "4", "6"], "zh": ["2", "3", "4", "6"]}, "a": 0, "e": {"en": "X0 (nmos) and X1 (pmos): device_count = 2.", "zh": "X0 (nmos) 和 X1 (pmos)：device_count = 2。"}}, {"q": {"en": "How many edges does the golden graph have?", "zh": "标准图有多少条边？"}, "o": {"en": ["4", "6", "9", "12"], "zh": ["4", "6", "9", "12"]}, "a": 1, "e": {"en": "3 pins per device x 2 devices = 6.", "zh": "每个器件 3 个引脚 × 2 个器件 = 6。"}}, {"q": {"en": "Which one is a valid layout net name?", "zh": "哪一个是有效的版图线网名？"}, "o": {"en": ["A", "Y", "net_vss", "X0"], "zh": ["A", "Y", "net_vss", "X0"]}, "a": 2, "e": {"en": "A and Y are schematic names; X0 is a device.", "zh": "A 和 Y 是原理图名称；X0 是器件。"}}, {"q": {"en": "What does an edge connect?", "zh": "一条边连接什么？"}, "o": {"en": ["A device pin to a net", "Two nets", "Two devices", "Layout to schematic"], "zh": ["器件引脚和线网", "两个线网", "两个器件", "版图和原理图"]}, "a": 0, "e": {"en": "Edges are pin-to-net links.", "zh": "边就是引脚到线网的连接。"}}, {"q": {"en": "What type is X1?", "zh": "X1 是什么类型？"}, "o": {"en": ["nmos", "pmos", "net", "pin"], "zh": ["nmos", "pmos", "线网", "引脚"]}, "a": 1, "e": {"en": "X0 is the nmos, X1 the pmos.", "zh": "X0 是 nmos，X1 是 pmos。"}}, {"q": {"en": "A graph has 2 devices and 5 edges. What is wrong?", "zh": "一个图有 2 个器件和 5 条边，问题是什么？"}, "o": {"en": ["A pin edge is missing", "An extra device", "A wrong net name", "Nothing"], "zh": ["缺少一条引脚边", "多了一个器件", "线网名错误", "没有问题"]}, "a": 0, "e": {"en": "edge_count must be 6, so one pin edge is missing.", "zh": "edge_count 必须是 6，所以缺了一条引脚边。"}}, {"q": {"en": "How many pins does each device have in this cell?", "zh": "这个单元里每个器件有几个引脚？"}, "o": {"en": ["2", "3", "4", "6"], "zh": ["2", "3", "4", "6"]}, "a": 1, "e": {"en": "Gate, drain and source: three.", "zh": "栅、漏、源：三个。"}}, {"q": {"en": "Which assertion checks the edges?", "zh": "哪条断言检查边数？"}, "o": {"en": ["assert g.edge_count == 6", "assert g.net_count == 6", "assert g.pin_count == 2", "assert g.device_count == 6"], "zh": ["assert g.edge_count == 6", "assert g.net_count == 6", "assert g.pin_count == 2", "assert g.device_count == 6"]}, "a": 0, "e": {"en": "Golden edge_count is 6.", "zh": "标准 edge_count 是 6。"}}], "ref": [{"t": {"en": "Golden", "zh": "标准答案"}, "d": {"en": "2 devices, 4 nets, 6 edges. Both counts must match.", "zh": "2 个器件、4 个线网、6 条边，计数必须一致。"}}, {"t": {"en": "Names", "zh": "名称"}, "d": {"en": "Use layout net names (net_a), not schematic names (A).", "zh": "使用版图线网名 (net_a)，不要用原理图名 (A)。"}}, {"t": {"en": "Edges", "zh": "边"}, "d": {"en": "One edge per pin. A missing edge leaves the count at 5.", "zh": "每个引脚一条边，缺一条边数就是 5。"}}], "sim": {"code": "g = layout_graph(cell)\nassert g.device_count == 2\nassert g.edge_count == 6\n", "states": [{"name": {"en": "Golden layout", "zh": "标准版图"}, "device_count": 2, "edge_count": 6}, {"name": {"en": "Missing X1.S edge", "zh": "缺少 X1.S 边"}, "device_count": 2, "edge_count": 5}, {"name": {"en": "Extra device X2", "zh": "多了器件 X2"}, "device_count": 3, "edge_count": 9}]}, "slug": "lvs_layout_graph", "CAP": [[0.8, 6.4, "Layout graph. A layout graph mirrors the schematic: devices joined to nets by pin edges."], [7.6, 12.5, "The golden answer for our cell: two devices, four nets, six edges."], [13, 17.4, "Build it step by step, then check it against the golden."], [18.6, 26.2, "Devices: the layout has two. X0 is an nmos, and X1 is a pmos."], [27.6, 35.4, "Nets: four layout nets, net_a, net_y, net_vss and net_vdd."], [37.6, 45.6, "Pins: each device has gate, drain and source pins, and each pin sits on a layout net."], [47.6, 56, "Edges: every pin connects to its net, three per device, so six edges in total."], [57.6, 64.8, "Golden: device count is two and edge count is six. Both must match."], [66.6, 75.2, "In code: build the layout graph, assert two devices, and assert six edges."], [76.6, 81.5, "Pitfall one: use layout net names, not the schematic names."], [82, 86.4, "Pitfall two: a missing pin edge leaves the count at five."], [87.6, 93.4, "Your turn: build the graph and check the golden. Next: pin and name binding."]], "ZH": ["版图图结构：版图图镜像原理图，由器件和通过引脚边连接的线网组成。", "这个单元的标准答案：两个器件、四个线网、六条边。", "一步一步构建，然后与标准答案核对。", "器件：版图中有两个。X0 是 nmos，X1 是 pmos。", "线网：四个版图线网，net_a、net_y、net_vss 和 net_vdd。", "引脚：每个器件有栅极、漏极和源极引脚，每个引脚都落在一个版图线网上。", "边：每个引脚连接到它的线网，每个器件三条，一共六条边。", "标准答案：器件数是 2，边数是 6，两者都必须匹配。", "代码里：构建版图图，断言有两个器件，并断言有六条边。", "陷阱一：使用版图线网名，不要用原理图里的名字。", "陷阱二：缺少一条引脚边，边数就只有五。", "轮到你了：构建图并核对标准答案。下一课：引脚与名称绑定。"]};const LS='ecourse:'+D.slug;const SVGNS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);let lang='en',ccMode='both';
+const UI={en:{rotate:'Tip: use + to zoom the lab, then Pan to move it. Rotating your phone also helps.',fit:'Fit',pan:'Pan',play:'Play',nav_video:'Video',nav_primer:'Primer',nav_practice:'Practice labs',nav_sim:'Code',nav_quiz:'Quiz',h_video:'Guided video with checkpoints',s_video:'The video pauses at each lab. Pass the lab to continue.',h_primer:'Visual primer',s_primer:'Four quick cards, no video needed.',h_practice:'Practice labs',s_practice:'The same labs as the video checkpoints. Redo them as often as you like.',h_sim:'Code playground',s_sim:'Edit the assertions, pick a graph state and run.',h_quiz:'Concept quiz',s_quiz:'All questions in one shuffled quiz.',h_ref:'Reference',hint:'Hint',reset:'Reset',cc:'CC',transcript:'Transcript (click a line to jump)',serve:'Serve with a Range-capable server so seeking works:',state:'Graph state:',run:'Run',shuffle:'Shuffle & Reset Quiz',top:'Back to top',cont:'Continue video ▶',close:'Close ✕',cp:'Checkpoint',locked:'locked',redo:'redo',answered:'Answered',score:'Score',missing:'Seeking failed: this server does not support HTTP Range (206). Use python3 serve.py instead of python -m http.server.',both:'EN + 中文',en:'EN',zh:'中文',off:'Off',explain:'Explanation'},
+zh:{rotate:'提示：用 + 放大实验画面，再用“平移”移动画面；横屏也更清楚。',fit:'适应',pan:'平移',play:'操作',nav_video:'视频',nav_primer:'图解',nav_practice:'练习实验',nav_sim:'代码',nav_quiz:'测验',h_video:'带检查点的引导视频',s_video:'视频会在每个实验处暂停，通过后才能继续。',h_primer:'图解入门',s_primer:'四张小卡片，不看视频也能懂。',h_practice:'练习实验',s_practice:'与视频检查点相同的实验，可以随意重做。',h_sim:'代码练习',s_sim:'修改断言，选择图的状态，然后运行。',h_quiz:'概念测验',s_quiz:'所有题目合并为一个随机顺序的测验。',h_ref:'速查',hint:'提示',reset:'重置',cc:'字幕',transcript:'文字稿（点击一行跳转）',serve:'请用支持 Range 的服务器，拖动进度才会正常：',state:'图的状态：',run:'运行',shuffle:'重新洗牌并重置测验',top:'回到顶部',cont:'继续视频 ▶',close:'关闭 ✕',cp:'检查点',locked:'已锁定',redo:'重做',answered:'已答',score:'得分',missing:'跳转失败：此服务器不支持 HTTP Range (206)。请使用 python3 serve.py，不要用 python -m http.server。',both:'EN + 中文',en:'EN',zh:'中文',off:'关闭',explain:'解析'}};
+const tr=k=>UI[lang][k]||k, L2=o=>(o&&typeof o==='object')?(o[lang]||o.en):o;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+/* ---------- progress ---------- */
+let passed=[];try{passed=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(passed))}catch(e){}};
+const CP=LABS.map((l,i)=>({at:l.at,title:l.title,i}));
+const firstUnpassed=()=>{for(let i=0;i<CP.length;i++)if(!passed.includes(i))return i;return -1};
+const limitAt=()=>{const f=firstUnpassed();return f<0?Infinity:CP[f].at};
+/* ---------- kit (same API as the lab player, so labs.js runs unchanged) ---------- */
+function h(tag,a,p){const e=document.createElementNS(SVGNS,tag);for(const k in(a||{}))e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function glide(g,x,y,tx,ty){const t0=performance.now();(function s(t){const k=Math.min(1,(t-t0)/220),e=1-Math.pow(1-k,3);g.setAttribute('transform',`translate(${x+(tx-x)*e} ${y+(ty-y)*e})`);if(k<1)requestAnimationFrame(s)})(t0)}
+function mkKit(stage,msgEl,onDone){stage.innerHTML='';const svg=h('svg',{viewBox:'0 0 1000 560'},stage);let finished=false;
+ const kit={svg,h:(t,a,p)=>h(t,a,p||svg),say(t,k){msgEl.textContent=t;msgEl.className='msg '+(k||'')},
+  text(x,y,s,o={}){const e=h('text',{x,y,'font-size':o.size||18,'font-weight':o.w||600,fill:o.fill||'#0A2A66','text-anchor':o.a||'start'},o.p||svg);e.textContent=s;return e},
+  rect(x,y,w,hh,o={}){return h('rect',Object.assign({x,y,width:w,height:hh,rx:o.rx==null?12:o.rx,fill:'#fff',stroke:'#CFE0FF','stroke-width':3},o.at||{}),o.p||svg)},
+  hit(x,y,list){for(const t of list){const w=t.w||0,hh=t.h||0;if(x>=t.x&&x<=t.x+w&&y>=t.y&&y<=t.y+hh)return t}return null},
+  pt(ev){const r=svg.getBoundingClientRect();return[(ev.clientX-r.left)*1000/r.width,(ev.clientY-r.top)*560/r.height]},
+  drag(g,o){let x=o.x,y=o.y;const set=(a,b)=>g.setAttribute('transform',`translate(${a} ${b})`);set(x,y);g.style.cursor='grab';g._home=[x,y];
+   g.addEventListener('pointerdown',ev=>{if(g._locked)return;ev.preventDefault();g.parentNode.appendChild(g);g.setPointerCapture(ev.pointerId);const p0=kit.pt(ev),x0=g._home[0],y0=g._home[1];g.style.cursor='grabbing';
+    const mv=e=>{const p=kit.pt(e);x=x0+p[0]-p0[0];y=y0+p[1]-p0[1];set(x,y);if(o.onMove)o.onMove(x,y)};
+    const up=e=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);g.style.cursor='grab';
+     const r=o.onDrop?o.onDrop(x,y):false;if(r&&r.snap){g._home=r.snap;glide(g,x,y,r.snap[0],r.snap[1])}else if(r===true){g._home=[x,y]}else glide(g,x,y,x0,y0)};
+    g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)});return g},
+  setHome(g,x,y){g._home=[x,y];g.setAttribute('transform',`translate(${x} ${y})`)},lock(g,on){g._locked=on;g.style.cursor=on?'default':'grab'},
+  chip(label,w,o={}){const g=h('g',{},svg);const hh=o.h||44;h('rect',{x:0,y:-hh/2,width:w,height:hh,rx:hh/2,fill:o.fill||'#FFC400',stroke:'#0A2A66','stroke-width':3},g);const t=h('text',{x:w/2,y:6,'text-anchor':'middle','font-size':o.size||18,'font-weight':700,fill:'#0A2A66'},g);t.textContent=label;return g},
+  done(){if(finished)return;finished=true;onDone&&onDone()}};
+ return kit}
+/* ---------- captions ---------- */
+const CAP=D.CAP;function capIndex(t){for(let i=0;i<CAP.length;i++)if(t>=CAP[i][0]&&t<CAP[i][1])return i;return -1}
+const vid=$('vid');
+function drawCaps(){const i=capIndex(vid.currentTime),b=$('capbar'),l1=b.children[0],l2=b.children[1];
+ if(ccMode==='off'||i<0){l1.textContent='';l2.textContent='';return}
+ const en=D.CAP[i][2],zh=D.ZH[i]||'';
+ if(ccMode==='both'){l1.textContent=en;l2.textContent=zh}else if(ccMode==='en'){l1.textContent=en;l2.textContent=''}else{l1.textContent=zh;l2.textContent=''}}
+function drawCC(){const w=document.querySelectorAll('.ccgrp');}
+function ccButtons(){$('ccA').innerHTML=['both','en','zh','off'].map(m=>`<button class="btn ${ccMode===m?'on':''}" data-cap-mode="${m}" aria-pressed="${ccMode===m}">${esc(tr(m))}</button>`).join(' ');
+ document.querySelectorAll('[data-cap-mode]').forEach(b=>b.onclick=()=>{ccMode=b.dataset.capMode;ccButtons();drawCaps()});
+ const cb=$('ccBtn');cb.textContent='CC · '+tr(ccMode);cb.classList.toggle('capon',ccMode!=='off');cb.onclick=()=>{const m=['both','en','zh','off'];ccMode=m[(m.indexOf(ccMode)+1)%4];ccButtons();drawCaps()};
+ $('fsBtn').onclick=()=>{const pw=$('pw');try{document.fullscreenElement?document.exitFullscreen():(pw.requestFullscreen||pw.webkitRequestFullscreen).call(pw)}catch(e){}}}
+function drawTranscript(){$('tr').innerHTML=CAP.map((c,i)=>`<div data-i="${i}"><small>${fmt(c[0])}</small> ${esc(lang==='zh'?(D.ZH[i]||c[2]):c[2])}</div>`).join('');
+ $('tr').querySelectorAll('div').forEach(d=>d.onclick=()=>{const t=CAP[+d.dataset.i][0];if(t>limitAt()-0.2)return;seekTo(t,true)})}
+/* ---------- checkpoint controller ---------- */
+let modalOpen=false,curCP=-1,curRedo=false,resumeAt=null,pendingSeek=null,curKit=null;
+function setVideoTimeInternal(v,t){try{v.currentTime=t}catch(e){}}
+function seekTo(t,play){if(vid.readyState<1){pendingSeek=t;return}setVideoTimeInternal(vid,t);if(play)vid.play().catch(()=>{})}
+vid.addEventListener('loadedmetadata',()=>{if(pendingSeek!==null){const t=pendingSeek;pendingSeek=null;setVideoTimeInternal(vid,t);vid.play().catch(()=>{})}});
+function pills(){$('pills').innerHTML=CP.map((c,i)=>{const done=passed.includes(i),nxt=i===firstUnpassed(),st=done?'done':nxt?'next':'locked';return `<button class="pill ${st}" data-cp="${i}" ${st==='locked'?'aria-disabled="true"':''}>${done?'✓ ':st==='locked'?'🔒 ':''}${i+1} · ${esc(c.title)} <small>${fmt(c.at)}</small>${done?' <small>('+tr('redo')+')</small>':''}</button>`}).join('');
+ $('pills').querySelectorAll('.pill').forEach(b=>b.onclick=()=>{const i=+b.dataset.cp;if(b.classList.contains('locked'))return;if(passed.includes(i))openCheckpoint(i,true);else{const t=Math.max(0,(i?CP[i-1].at:0)+0.2);seekTo(t,true);$('video').scrollIntoView({behavior:'smooth'})}})}
+function openCheckpoint(idx,isRedo){curCP=idx;curRedo=!!isRedo;modalOpen=true;vid.pause();
+ resumeAt=isRedo?vid.currentTime:CP[idx].at;           /* never Math.min(currentTime, at): a transient 0 would restart the video */
+ try{if(document.fullscreenElement&&document.fullscreenElement!==$('pw'))document.exitFullscreen()}catch(e){}
+ const L=LABS[idx];$('modal').style.display='block';$('mt').textContent=tr('cp')+' '+(idx+1)+' · '+L.title;$('mi').textContent=L.intro;$('mhintbox').style.display='none';$('mcont').style.display='none';$('mmsg').textContent='';$('mmsg').className='msg';
+ curKit=mkKit($('mstage'),$('mmsg'),()=>{if(!passed.includes(idx)){passed.push(idx);save()}pills();$('mcont').style.display='inline-block';$('mcont').textContent=isRedo?tr('close'):tr('cont')});L.build(curKit)}
+function closeModal(){modalOpen=false;$('modal').style.display='none'}
+function continueAfterCheckpoint(){const redo=curRedo,target=resumeAt;closeModal();pills();
+ if(redo){return}
+ if(target!==null&&Math.abs(vid.currentTime-target)>1.5){if(vid.readyState<1){pendingSeek=target;return}
+  let fired=false;const go=()=>{if(fired)return;fired=true;vid.play().catch(()=>{})};
+  vid.addEventListener('seeked',go,{once:true});setVideoTimeInternal(vid,target);
+  setTimeout(()=>{if(target>2&&vid.currentTime<1.0){$('video-missing-note').style.display='block';$('video-missing-note').textContent=tr('missing')}go()},350)}
+ else vid.play().catch(()=>{})}
+$('mcont').onclick=continueAfterCheckpoint;
+$('mhint').onclick=()=>{const b=$('mhintbox');b.style.display='block';b.textContent=LABS[curCP].hint||''};
+setInterval(()=>{if(modalOpen||vid.paused)return;const f=firstUnpassed();if(f>=0&&vid.currentTime>=CP[f].at-0.05)openCheckpoint(f,false)},100);
+vid.addEventListener('seeking',()=>{if(modalOpen)return;const lim=limitAt();if(vid.currentTime>lim+0.3){setVideoTimeInternal(vid,Math.max(0,lim-0.3))}});
+vid.addEventListener('timeupdate',drawCaps);
+document.addEventListener('keydown',e=>{if(modalOpen&&['ArrowRight','End','j','l'].includes(e.key))e.stopPropagation()},true);
+/* ---------- practice labs (same LABS) ---------- */
+let pidx=0;function drawPractice(){$('ptabs').innerHTML=LABS.map((l,i)=>`<button class="btn ${i===pidx?'on':''}" data-p="${i}">${i+1}. ${esc(l.title)}</button>`).join('');
+ $('ptabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{pidx=+b.dataset.p;openPractice()})}
+function openPractice(){drawPractice();const L=LABS[pidx];$('pt').textContent=L.title;$('pi').textContent=L.intro;$('phintbox').style.display='none';$('pmsg').textContent='';$('pmsg').className='msg';L.build(mkKit($('pstage'),$('pmsg'),()=>{}))}
+$('phint').onclick=()=>{const b=$('phintbox');b.style.display='block';b.textContent=LABS[pidx].hint||''};$('preset').onclick=openPractice;
+/* ---------- primer / ref ---------- */
+function drawPrimer(){$('primerGrid').innerHTML=D.primer.map(c=>`<div class="card pc"><svg viewBox="0 0 220 120">${c.svg}</svg><h3>${esc(L2(c.t))}</h3><p>${esc(L2(c.d))}</p></div>`).join('');
+ $('refGrid').innerHTML=D.ref.map(c=>`<div class="card rc"><h3>${esc(L2(c.t))}</h3><p>${esc(L2(c.d))}</p></div>`).join('')}
+/* ---------- simulator ---------- */
+let simState=0;function drawSim(){$('simStates').innerHTML=D.sim.states.map((s,i)=>`<button class="btn ${i===simState?'on':''}" data-s="${i}">${esc(L2(s.name))}</button>`).join(' ');
+ $('simStates').querySelectorAll('button').forEach(b=>b.onclick=()=>{simState=+b.dataset.s;drawSim()});
+ const s=D.sim.states[simState];$('simMetrics').textContent=Object.keys(s).filter(k=>k!=='name').map(k=>k+'='+s[k]).join('  ')}
+function showTab(c){$('code').style.display=c?'block':'none';$('out').style.display=c?'none':'block';$('tabCode').classList.toggle('on',c);$('tabOut').classList.toggle('on',!c)}
+$('tabCode').onclick=()=>showTab(true);$('tabOut').onclick=()=>showTab(false);
+$('run').onclick=()=>{const s=D.sim.states[simState];const lines=$('code').value.split('\n');let out='> state: '+L2(s.name)+'\n',ok=true,n=0;
+ lines.forEach((ln,i)=>{const m=ln.match(/^\s*assert\s+g\.(\w+)\s*==\s*(-?\d+)/);if(m){n++;const got=s[m[1]];const pass=got!==undefined&&+got===+m[2];if(!pass)ok=false;out+=(pass?'PASS ':'FAIL ')+'line '+(i+1)+': g.'+m[1]+' == '+m[2]+(pass?'':'   (got '+got+')')+'\n'}});
+ if(!n)out+='no assertions found\n';out+=ok&&n?'\nALL CHECKS PASSED':'\nCHECKS FAILED';$('out').textContent=out;showTab(false)};
+/* ---------- quiz ---------- */
+let queue=[],qi=0,ans={};function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function resetQuiz(){queue=shuffle(D.quiz.map((_,i)=>i));qi=0;ans={};drawQuiz()}
+function drawQuiz(){const idx=queue[qi],q=D.quiz[idx],a=ans[idx];
+ $('qchips').innerHTML=queue.map((k,p)=>`<button class="qchip ${p===qi?'cur':''} ${ans[k]!==undefined?(ans[k]===D.quiz[k].a?'right':'wrong'):''}" data-p="${p}">Q${p+1}</button>`).join('');
+ $('qchips').querySelectorAll('button').forEach(b=>b.onclick=()=>{qi=+b.dataset.p;drawQuiz()});
+ const n=Object.keys(ans).length,sc=Object.keys(ans).filter(k=>ans[k]===D.quiz[k].a).length;$('qscore').textContent=tr('answered')+' '+n+'/'+D.quiz.length+' · '+tr('score')+' '+sc;
+ $('qq').textContent=(qi+1)+'. '+L2(q.q);$('qo').innerHTML=L2(q.o).map((o,i)=>`<button class="qopt ${a!==undefined?(i===q.a?'ok':i===a?'bad':''):''}" data-o="${i}">${esc(o)}</button>`).join('');
+ $('qo').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(ans[idx]!==undefined)return;ans[idx]=+b.dataset.o;drawQuiz()});
+ const e=$('qe');if(a!==undefined){e.style.display='block';e.className='msg '+(a===q.a?'ok':'bad');e.textContent=tr('explain')+': '+L2(q.e)}else e.style.display='none'}
+$('qprev').onclick=()=>{qi=(qi-1+queue.length)%queue.length;drawQuiz()};$('qnext').onclick=()=>{qi=(qi+1)%queue.length;drawQuiz()};$('qshuf').onclick=resetQuiz;
+/* ---------- language ---------- */
+function applyLang(){document.dispatchEvent(new Event('langchange'));document.documentElement.lang=lang==='zh'?'zh':'en';document.querySelectorAll('[data-i18n]').forEach(n=>n.textContent=tr(n.dataset.i18n));
+ $('eyebrow').textContent=L2(D.eyebrow);$('h1').textContent=L2(D.title);$('hsub').textContent=L2(D.sub);$('chips').innerHTML=D.chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('');
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.lang===lang));
+ $('mcont').textContent=curRedo?tr('close'):tr('cont');ccButtons();drawCaps();drawTranscript();pills();drawPrimer();drawSim();drawPractice();drawQuiz()}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;applyLang()});
+$('code').value=D.sim.code;resetQuiz();applyLang();openPractice();
+window.__site={passed:()=>passed,openCheckpoint,openPractice,vid,limitAt};
+
+/* ---------- lab zoom / pan bar (for phones) ---------- */
+['mstage','pstage'].forEach(id=>{const st=$(id),bar=document.createElement('div');bar.className='zbar';let z=innerWidth<=700?2:1,pan=false;
+ bar.innerHTML='<button class="btn" data-a="-" aria-label="Zoom out">−</button><span class="zv"></span><button class="btn" data-a="+" aria-label="Zoom in">+</button><button class="btn" data-a="fit"></button><button class="btn" data-a="pan"></button>';
+ st.parentNode.insertBefore(bar,st);const zv=bar.querySelector('.zv'),pb=bar.querySelector('[data-a=pan]'),fb=bar.querySelector('[data-a=fit]');
+ const draw=()=>{st.style.setProperty('--z',z);zv.textContent=Math.round(z*100)+'%';st.classList.toggle('pan',pan);pb.classList.toggle('on',pan);pb.textContent=(pan?'👆 ':'✋ ')+tr(pan?'play':'pan');fb.textContent=tr('fit')};
+ bar.onclick=e=>{const a=e.target.closest('button');if(!a)return;const k=a.dataset.a;if(k==='+')z=Math.min(4,z+.5);else if(k==='-')z=Math.max(1,z-.5);else if(k==='fit'){z=1;pan=false;st.scrollTo(0,0)}else pan=!pan;draw()};
+ bar._draw=draw;draw();document.addEventListener('langchange',draw)});
+})();
+</script></body></html>
