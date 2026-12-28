@@ -1,0 +1,15 @@
+LVS LAYOUT GRAPH - narration script (English)
+Times are when each line starts in the video.
+
+[0:00.80]  Layout graph. A layout graph mirrors the schematic: devices joined to nets by pin edges.
+[0:07.60]  The golden answer for our cell: two devices, four nets, six edges.
+[0:13.00]  Build it step by step, then check it against the golden.
+[0:18.60]  Devices: the layout has two. X0 is an nmos, and X1 is a pmos.
+[0:27.60]  Nets: four layout nets, net_a, net_y, net_vss and net_vdd.
+[0:37.60]  Pins: each device has gate, drain and source pins, and each pin sits on a layout net.
+[0:47.60]  Edges: every pin connects to its net, three per device, so six edges in total.
+[0:57.60]  Golden: device count is two and edge count is six. Both must match.
+[1:06.60]  In code: build the layout graph, assert two devices, and assert six edges.
+[1:16.60]  Pitfall one: use layout net names, not the schematic names.
+[1:22.00]  Pitfall two: a missing pin edge leaves the count at five.
+[1:27.60]  Your turn: build the graph and check the golden. Next: pin and name binding.

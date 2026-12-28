@@ -1,0 +1,65 @@
+WEBVTT
+
+1
+00:00:00.800 --> 00:00:01.779
+Layout graph.
+
+2
+00:00:01.779 --> 00:00:07.350
+A layout graph mirrors the schematic: devices joined to nets by pin edges.
+
+3
+00:00:07.600 --> 00:00:12.016
+The golden answer for our cell: two devices, four nets, six edges.
+
+4
+00:00:13.000 --> 00:00:16.480
+Build it step by step, then check it against the golden.
+
+5
+00:00:18.600 --> 00:00:21.411
+Devices: the layout has two.
+
+6
+00:00:21.411 --> 00:00:24.624
+X0 is an nmos, and X1 is a pmos.
+
+7
+00:00:27.600 --> 00:00:33.264
+Nets: four layout nets, net_a, net_y, net_vss and net_vdd.
+
+8
+00:00:37.600 --> 00:00:43.792
+Pins: each device has gate, drain and source pins, and each pin sits on a layout net.
+
+9
+00:00:47.600 --> 00:00:53.528
+Edges: every pin connects to its net, three per device, so six edges in total.
+
+10
+00:00:57.600 --> 00:01:01.618
+Golden: device count is two and edge count is six.
+
+11
+00:01:01.618 --> 00:01:02.904
+Both must match.
+
+12
+00:01:06.600 --> 00:01:12.360
+In code: build the layout graph, assert two devices, and assert six edges.
+
+13
+00:01:16.600 --> 00:01:21.112
+Pitfall one: use layout net names, not the schematic names.
+
+14
+00:01:22.000 --> 00:01:25.744
+Pitfall two: a missing pin edge leaves the count at five.
+
+15
+00:01:27.600 --> 00:01:31.363
+Your turn: build the graph and check the golden.
+
+16
+00:01:31.363 --> 00:01:33.480
+Next: pin and name binding.
